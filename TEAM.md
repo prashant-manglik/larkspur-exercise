@@ -18,3 +18,4 @@ decides in the moment who does what.
 - Ranjan Gupta
 - Shradha Kumari
 - Souvik Mitra
+- Seshu Harirao
