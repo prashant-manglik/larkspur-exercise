@@ -6,7 +6,7 @@
     "get_flight_status",
     "check_policy",
     "search_alternatives",
-    "escalate_to_human"
+    "care_entitlements"
   ],
   "saw_thinking": true,
   "used_format": false,
@@ -14,11 +14,11 @@
   "streamed": false,
   "deltas_seen": 0,
   "tokens": {
-    "input": 22637,
-    "output": 1544,
+    "input": 24550,
+    "output": 1845,
     "cache_read": 0,
     "cache_write": 0
   },
   "cache_hit_ratio": null,
-  "elapsed": 17.5
+  "elapsed": 19.5
 }
