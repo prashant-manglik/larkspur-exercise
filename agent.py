@@ -20,21 +20,6 @@ MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human ta
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
 EXTRA_TOOLS: List[Dict[str, Any]] = [
     {
-        "name": "next_available_day",
-        "description": "When a customer's flight is cancelled or they want alternatives, "
-        ".Return first date when a seat is available in flight on that route",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "origin": {"type": "string", "description":"source of the flight"},
-                "dest":   {"type": "string","description":"destination of the flight"},
-                "date":   {"type": "string","description":"date on which seat are available from source to destination.start date for the search, in YYYY-MM-DD format"},
-                "cabin":  {"type": "string", "description":"when cabin in the flight is available. its optional"},
-            },
-            "required": ["origin", "dest", "date"],
-        },
-    },
-    {
         "name": "care_entitlements",
         "description": (
         "When customer flight is delayed or cancelled, customer check is they are eligible for meal or hotel "
@@ -50,17 +35,6 @@ EXTRA_TOOLS: List[Dict[str, Any]] = [
                 "policy_row_id": {"type": "string"},
             },
             "required": ["pnr", "policy_row_id"],
-        },
-    },
-    {
-        "name": "fare_rules",
-        "description": (
-            "Look up fare rules for a passenger's fare family when the customer asks why a service (hotel, meal, lounge) is or isn't covered; returns the applicable entitlements and restrictions from Larkspur's fare rules."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {"fare_family": {"type": "string"}},
-            "required": ["fare_family"],
         },
     },
 ]   # ✏️ Build 2, step 2.1: schemas for the tools you add
@@ -88,9 +62,7 @@ def _fare_rules(fare_family: str) -> dict:
     return {"fare_family": fare_family, "rules": match.group(1).strip()}
 
 LOCAL_TOOLS: Dict[str, Any] = {
-    "next_available_day": next_available_day,
     "care_entitlements": care_entitlements,
-    "fare_rules": _fare_rules,
 }         # ✏️ Build 2, step 2.1: the functions behind them
 
 
@@ -161,7 +133,7 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
 def tool_list() -> List[Dict[str, Any]]:                   # ✏️ Build 2, step 2.2
     """Given. Exactly what Claude is offered on every turn; run.py --show-tools
     prints this list."""
-    return build_tools() + EXTRA_TOOLS
+    return build_tools() + EXTRA_TOOLS + mcp_client.tools()
 
 
 # ──────────────────────────────────────────────────────────────────────────────
