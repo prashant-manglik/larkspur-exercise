@@ -17,8 +17,40 @@ from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
 MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human takes over.
 
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
-EXTRA_TOOLS: List[Dict[str, Any]] = []   # ✏️ Build 2, step 2.1: schemas for the tools you add
-LOCAL_TOOLS: Dict[str, Any] = {}         # ✏️ Build 2, step 2.1: the functions behind them
+
+# ✏️ Build 2, step 2.1: schemas for the tools you add
+EXTRA_TOOLS: List[Dict[str, Any]] = [
+    {
+            "name": "fare_rules",
+            "description": (
+                "Look up fare rules for a passenger's fare family when the customer asks why a service (hotel, meal, lounge) is or isn't covered; returns the applicable entitlements and restrictions from Larkspur's fare rules."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {"fare_family": {"type": "string"}},
+                "required": ["fare_family"]
+            }
+    }
+]
+
+def _fare_rules(fare_family: str) -> dict:
+    import os, re
+    path = os.path.join(os.path.dirname(__file__), "data", "americas", "fare_rules_excerpt.md")
+    with open(path, encoding="utf-8") as fh:
+        content = fh.read()
+    pattern = re.compile(
+        r"(#{1,3}\s*" + re.escape(fare_family) + r".*?)(?=\n#{1,3}\s|\Z)",
+        re.IGNORECASE | re.DOTALL,
+    )
+    match = pattern.search(content)
+    if not match:
+        return {"error": f"No fare rules found for fare family: {fare_family}"}
+    return {"fare_family": fare_family, "rules": match.group(1).strip()}
+
+# ✏️ Build 2, step 2.1: the functions behind them
+LOCAL_TOOLS: Dict[str, Any] = {
+    "fare_rules": _fare_rules,
+}
 
 
 def text_of(response) -> str:
@@ -60,8 +92,10 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
         {"role": "user", "content": f"PNR {pnr}, last name {last_name}. {message}"},
     ]
 
+    system = runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM
+
     response = client.messages.create(
-        model=MODEL, max_tokens=4096, system=runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM,
+        model=MODEL, max_tokens=4096, system=system,
         thinking={"type": "adaptive"}, tools=tools, messages=messages,
     )
 
@@ -72,7 +106,7 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
         messages.append({"role": "user", "content": tool_results(response)})
         answer = text_of(response)
         response = client.messages.create(
-            model=MODEL, max_tokens=4096, system=runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM,
+            model=MODEL, max_tokens=4096, system=system,
             thinking={"type": "adaptive"}, tools=tools, messages=messages,
         )
         turns += 1
