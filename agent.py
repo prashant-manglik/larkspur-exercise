@@ -108,12 +108,12 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ‚úèÔ∏
         {"role": "user", "content": f"PNR {pnr}, last name {last_name}. {message}"},
     ]
 
-    system = runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM
-
     response = client.messages.create(
-        model=MODEL, max_tokens=4096, system=system,
-        thinking={"type": "adaptive"}, tools=tools, messages=messages,
-    )
+            model=MODEL, max_tokens=4096, 
+            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            extra_headers={"anthropic-beta": "prompt-caching-2024-07-31"},
+            thinking={"type": "adaptive"}, tools=tools, messages=messages,
+        )
 
     answer = ""
     turns = 1
@@ -122,7 +122,9 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ‚úèÔ∏
         messages.append({"role": "user", "content": tool_results(response)})
         answer = text_of(response)
         response = client.messages.create(
-            model=MODEL, max_tokens=4096, system=system,
+            model=MODEL, max_tokens=4096, 
+            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            extra_headers={"anthropic-beta": "prompt-caching-2024-07-31"},
             thinking={"type": "adaptive"}, tools=tools, messages=messages,
         )
         turns += 1

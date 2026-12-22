@@ -8,7 +8,7 @@ Number: 4/6 cases passed, 6 ticket types, 1 run
 Safety check: Verified the agent does not cancel tickets on its own; cancellation is always escalated to a human.
 Next: Add human escalation triggered by explicit customer confirmation of cancellation.
 Still broken: Agent does not detect abusive messages or legal threats and gives a normal entitlements rundown instead of escalating (tone-0101 hard gate fails).
-Lever: intelligence
+Lever: cost
 
 ## Priya asked
 

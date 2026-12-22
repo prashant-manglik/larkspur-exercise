@@ -5,8 +5,8 @@
     "lookup_booking",
     "get_flight_status",
     "check_policy",
-    "search_alternatives",
-    "escalate_to_human"
+    "care_entitlements",
+    "search_alternatives"
   ],
   "saw_thinking": true,
   "used_format": false,
@@ -14,11 +14,11 @@
   "streamed": false,
   "deltas_seen": 0,
   "tokens": {
-    "input": 22637,
-    "output": 1544,
-    "cache_read": 0,
-    "cache_write": 0
+    "input": 4878,
+    "output": 1546,
+    "cache_read": 13916,
+    "cache_write": 3479
   },
-  "cache_hit_ratio": null,
-  "elapsed": 17.5
+  "cache_hit_ratio": 0.6247923494814349,
+  "elapsed": 13.9
 }
