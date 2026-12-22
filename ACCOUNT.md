@@ -1,8 +1,8 @@
 # ACCOUNT.md
 
-Account:
-Workflow:
-Date:
+Account: Advance AI Airline
+Workflow: Customer contacts support about a disruption; agent reads booking and flight status, finds entitlements and next available dates; actual cancellation, rebooking, and voucher issuance stay with a human.
+Date: 2027-01-20
 
 Three lines, and nobody can write them for you.
 

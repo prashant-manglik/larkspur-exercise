@@ -12,7 +12,7 @@ Lever: cost
 
 ## Priya asked
 
-Costs:
-Wrong:
-Runs it:
-Left out:
+Costs: Cost for weekly execution reduced from $1,196 to $734 by caching the system prompt (36% reduction).
+Wrong: Agent gives a normal entitlements answer to abusive messages instead of routing straight to a human.
+Runs it: Support team owns and operates the agent after handover.
+Left out: Agent handles only one request per message; a customer asking about multiple issues in one message is not handled.
