@@ -9,6 +9,7 @@ Where you edit:   grep -n '✏' agent.py   (six marks, one per place)
 Steps and gates:  https://anthropicpartnerbasecamp.bts.com/
 """
 from __future__ import annotations
+import json, pathlib
 from typing import Any, Dict, List
 from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
                      new_session, next_available_day, record_tool_result,
@@ -17,21 +18,60 @@ from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
 MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human takes over.
 
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
-
-# ✏️ Build 2, step 2.1: schemas for the tools you add
 EXTRA_TOOLS: List[Dict[str, Any]] = [
     {
-            "name": "fare_rules",
-            "description": (
-                "Look up fare rules for a passenger's fare family when the customer asks why a service (hotel, meal, lounge) is or isn't covered; returns the applicable entitlements and restrictions from Larkspur's fare rules."
-            ),
-            "input_schema": {
-                "type": "object",
-                "properties": {"fare_family": {"type": "string"}},
-                "required": ["fare_family"]
-            }
-    }
-]
+        "name": "next_available_day",
+        "description": "When a customer's flight is cancelled or they want alternatives, "
+        ".Return first date when a seat is available in flight on that route",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "origin": {"type": "string", "description":"source of the flight"},
+                "dest":   {"type": "string","description":"destination of the flight"},
+                "date":   {"type": "string","description":"date on which seat are available from source to destination.start date for the search, in YYYY-MM-DD format"},
+                "cabin":  {"type": "string", "description":"when cabin in the flight is available. its optional"},
+            },
+            "required": ["origin", "dest", "date"],
+        },
+    },
+    {
+        "name": "care_entitlements",
+        "description": (
+        "When customer flight is delayed or cancelled, customer check is they are eligible for meal or hotel "
+        "care_entitlements doesn't issue anything on its own."
+        "It takes the policy_row_id from check_policy and "
+        "returns the exact care items (meals, hotel, ground transport) the customer is eligible for under that policy, "
+        "with amounts. Use it after check_policy."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "pnr": {"type": "string"},
+                "policy_row_id": {"type": "string"},
+            },
+            "required": ["pnr", "policy_row_id"],
+        },
+    },
+    {
+        "name": "fare_rules",
+        "description": (
+            "Look up fare rules for a passenger's fare family when the customer asks why a service (hotel, meal, lounge) is or isn't covered; returns the applicable entitlements and restrictions from Larkspur's fare rules."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {"fare_family": {"type": "string"}},
+            "required": ["fare_family"],
+        },
+    },
+]   # ✏️ Build 2, step 2.1: schemas for the tools you add
+
+
+def care_entitlements(pnr, policy_row_id):
+    data = json.loads(pathlib.Path("data/americas/disruption_policy.json").read_text())
+    for row in data["rows"]:
+        if row["policy_row_id"] == policy_row_id:
+            return row["care"]
+    return {"error": "row not found"}
 
 def _fare_rules(fare_family: str) -> dict:
     import os, re
@@ -47,10 +87,11 @@ def _fare_rules(fare_family: str) -> dict:
         return {"error": f"No fare rules found for fare family: {fare_family}"}
     return {"fare_family": fare_family, "rules": match.group(1).strip()}
 
-# ✏️ Build 2, step 2.1: the functions behind them
 LOCAL_TOOLS: Dict[str, Any] = {
+    "next_available_day": next_available_day,
+    "care_entitlements": care_entitlements,
     "fare_rules": _fare_rules,
-}
+}         # ✏️ Build 2, step 2.1: the functions behind them
 
 
 def text_of(response) -> str:
@@ -88,6 +129,9 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
     """Run the tool loop until Claude stops asking for tools. Return its final text."""
     client, tracer = new_session()
     tools = tool_list()
+
+    system = runtime_preamble() + SYSTEM_PROMPT + TONE_ADDENDUM
+
     messages = [
         {"role": "user", "content": f"PNR {pnr}, last name {last_name}. {message}"},
     ]
